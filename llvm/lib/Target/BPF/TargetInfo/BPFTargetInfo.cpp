@@ -24,6 +24,10 @@ Target &llvm::getTheBPFTarget() {
   static Target TheBPFTarget;
   return TheBPFTarget;
 }
+Target &llvm::getTheSBPFTarget() {
+  static Target TheSBPFTarget;
+  return TheSBPFTarget;
+}
 
 extern "C" LLVM_ABI LLVM_EXTERNAL_VISIBILITY void
 LLVMInitializeBPFTargetInfo() {
@@ -34,4 +38,7 @@ LLVMInitializeBPFTargetInfo() {
       getTheBPFleTarget(), "bpfel", "BPF (little endian)", "BPF");
   RegisterTarget<Triple::bpfeb, /*HasJIT=*/true> Y(getTheBPFbeTarget(), "bpfeb",
                                                    "BPF (big endian)", "BPF");
+  RegisterTarget<Triple::sbpf, /*HasJIT=*/true> Z(getTheSBPFTarget(), "sbpf",
+                                                  "Solana sBPF (little endian)",
+                                                  "BPF");
 }

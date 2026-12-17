@@ -59,6 +59,7 @@ public:
     avr,         // AVR: Atmel AVR microcontroller
     bpfel,       // eBPF or extended BPF or 64-bit BPF (little endian)
     bpfeb,       // eBPF or extended BPF or 64-bit BPF (big endian)
+    sbpf,        // Solana sBPF, a little-endian eBPF dialect (Solana VM)
     csky,        // CSKY: csky
     dxil,        // DXIL 32-bit DirectX bytecode
     hexagon,     // Hexagon: hexagon
@@ -299,7 +300,8 @@ public:
     OpenEmbedded,
     Intel,
     Meta,
-    LastVendorType = Meta
+    Solana,
+    LastVendorType = Solana
   };
   enum OSType {
     UnknownOS,
@@ -353,7 +355,8 @@ public:
     Firmware,
     QURT,
     H2,
-    LastOSType = H2
+    SolanaOS, // Solana sBPF runtime
+    LastOSType = SolanaOS
   };
   enum EnvironmentType {
     UnknownEnvironment,
@@ -1246,7 +1249,8 @@ public:
 
   /// Tests whether the target is eBPF.
   bool isBPF() const {
-    return getArch() == Triple::bpfel || getArch() == Triple::bpfeb;
+    return getArch() == Triple::bpfel || getArch() == Triple::bpfeb ||
+           getArch() == Triple::sbpf;
   }
 
   /// Tests whether MSVC linker or UEFI targets.

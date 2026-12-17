@@ -9,6 +9,17 @@
 ; RUN:    | FileCheck --check-prefixes=ALL,ALIGN %s
 ; RUN: llc -mtriple=bpfeb -verify-machineinstrs %s -o - \
 ; RUN:    | FileCheck --check-prefixes=ALL,ALIGN %s
+
+; Solana sBPF allows unaligned memory access, so it is enabled by default for
+; the sbpf architecture. The "sbf" spelling is a legacy alias for the same
+; target. An explicit -mattr=-allows-misaligned-mem-access still opts out.
+
+; RUN: llc -mtriple=sbpf-solana-solana -verify-machineinstrs %s -o - \
+; RUN:    | FileCheck --check-prefixes=ALL,MISALIGN %s
+; RUN: llc -mtriple=sbf-solana-solana -verify-machineinstrs %s -o - \
+; RUN:    | FileCheck --check-prefixes=ALL,MISALIGN %s
+; RUN: llc -mtriple=sbpf -mattr=-allows-misaligned-mem-access -verify-machineinstrs %s -o - \
+; RUN:    | FileCheck --check-prefixes=ALL,ALIGN %s
 ; NOTE:
 ;   This test verifies that the new +bpf-allow-misaligned-mem-access
 ;   feature allows the BPF backend to emit direct unaligned load/store

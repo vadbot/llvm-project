@@ -1505,6 +1505,7 @@ void RuntimeDyldELF::resolveRelocation(const SectionEntry &Section,
     break;
   case Triple::bpfel:
   case Triple::bpfeb:
+  case Triple::sbpf:
     resolveBPFRelocation(Section, Offset, Value, Type, Addend);
     break;
   case Triple::riscv32: // Fall through.

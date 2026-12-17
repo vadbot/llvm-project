@@ -265,6 +265,7 @@ LLVMInitializeBPFAsmPrinter() {
   RegisterAsmPrinter<BPFAsmPrinter> X(getTheBPFleTarget());
   RegisterAsmPrinter<BPFAsmPrinter> Y(getTheBPFbeTarget());
   RegisterAsmPrinter<BPFAsmPrinter> Z(getTheBPFTarget());
+  RegisterAsmPrinter<BPFAsmPrinter> W(getTheSBPFTarget());
 }
 
 PreservedAnalyses BPFAsmPrinterBeginPass::run(Module &M,

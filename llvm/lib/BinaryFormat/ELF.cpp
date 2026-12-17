@@ -48,6 +48,7 @@ uint16_t ELF::convertTripleArchTypeToEMachine(Triple::ArchType ArchType) {
     return EM_AVR;
   case Triple::bpfel:
   case Triple::bpfeb:
+  case Triple::sbpf:
     return EM_BPF;
   case Triple::csky:
     return EM_CSKY;

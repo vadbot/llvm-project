@@ -77,6 +77,35 @@ TEST(TripleTest, BasicParsing) {
   EXPECT_EQ("d", T.getEnvironmentName().str());
 }
 
+TEST(TripleTest, SBPF) {
+  // Canonical Solana sBPF triple.
+  Triple T("sbpf-solana-solana");
+  EXPECT_EQ(Triple::sbpf, T.getArch());
+  EXPECT_EQ(Triple::Solana, T.getVendor());
+  EXPECT_EQ(Triple::SolanaOS, T.getOS());
+  EXPECT_TRUE(T.isBPF());
+  EXPECT_TRUE(T.isLittleEndian());
+  EXPECT_EQ("sbpf", T.getArchName().str());
+  EXPECT_EQ("solana", T.getVendorName().str());
+  EXPECT_EQ("solana", T.getOSName().str());
+  EXPECT_EQ("sbpf-solana-solana", T.str());
+
+  // "sbf" is a legacy alias for the same architecture. str() returns the
+  // input spelling, but the parsed arch is canonical.
+  T = Triple("sbf-solana-solana");
+  EXPECT_EQ(Triple::sbpf, T.getArch());
+  EXPECT_TRUE(T.isBPF());
+  EXPECT_EQ("sbf-solana-solana", T.str());
+
+  // Bare architecture names.
+  EXPECT_EQ(Triple::sbpf, Triple("sbpf").getArch());
+  EXPECT_EQ(Triple::sbpf, Triple("sbf").getArch());
+
+  // getArchTypeForLLVMName recognizes both spellings.
+  EXPECT_EQ(Triple::sbpf, Triple::getArchTypeForLLVMName("sbpf"));
+  EXPECT_EQ(Triple::sbpf, Triple::getArchTypeForLLVMName("sbf"));
+}
+
 TEST(TripleTest, ParsedIDs) {
   Triple T;
 
@@ -2135,6 +2164,11 @@ TEST(TripleTest, Normalization) {
   for (int OS = FirstOSType; OS <= Triple::LastOSType; ++OS) {
     if (OS == Triple::Win32)
       continue;
+    // SolanaOS reuses the vendor name "solana" and is only valid for the sBPF
+    // architecture, so it cannot be permuted across arbitrary architectures
+    // like the other OS names.
+    if (OS == Triple::SolanaOS)
+      continue;
     StringRef C[] = {InitialC[0], InitialC[1], InitialC[2], InitialC[3]};
     C[2] = Triple::getOSTypeName(Triple::OSType(OS));
     std::string E = Join(C[0], C[1], C[2]);
@@ -2698,6 +2732,12 @@ TEST(TripleTest, EndianArchVariants) {
   T.setArch(Triple::bpfel);
   EXPECT_EQ(Triple::bpfeb, T.getBigEndianArchVariant().getArch());
   EXPECT_EQ(Triple::bpfel, T.getLittleEndianArchVariant().getArch());
+
+  // sBPF is little-endian only. getLittleEndianArchVariant is a no-op, and
+  // there is no big-endian variant.
+  T.setArch(Triple::sbpf);
+  EXPECT_EQ(Triple::UnknownArch, T.getBigEndianArchVariant().getArch());
+  EXPECT_EQ(Triple::sbpf, T.getLittleEndianArchVariant().getArch());
 
   T.setArch(Triple::mips64);
   EXPECT_EQ(Triple::mips64, T.getBigEndianArchVariant().getArch());

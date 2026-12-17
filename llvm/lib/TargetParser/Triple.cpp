@@ -63,6 +63,8 @@ StringRef Triple::getArchTypeName(ArchType Kind) {
     return "bpfeb";
   case bpfel:
     return "bpfel";
+  case sbpf:
+    return "sbpf";
   case csky:
     return "csky";
   case dxil:
@@ -309,6 +311,8 @@ StringRef Triple::getArchTypePrefix(ArchType Kind) {
   case bpfel:
   case bpfeb:
     return "bpf";
+  case sbpf:
+    return "sbpf";
 
   case sparcv9:
   case sparcel:
@@ -454,6 +458,10 @@ static Triple::ArchType parseBPFArch(StringRef ArchName) {
     return Triple::bpfeb;
   } else if (ArchName == "bpf_le" || ArchName == "bpfel") {
     return Triple::bpfel;
+  } else if (ArchName == "sbpf" || ArchName == "sbf") {
+    // Solana sBPF is little-endian only. "sbf" is a legacy alias used by the
+    // Solana toolchain.
+    return Triple::sbpf;
   } else {
     return Triple::UnknownArch;
   }
@@ -472,6 +480,8 @@ Triple::ArchType Triple::getArchTypeForLLVMName(StringRef Name) {
       .Case("armeb", armeb)
       .Case("avr", avr)
       .StartsWith("bpf", BPFArch)
+      .StartsWith("sbpf", BPFArch)
+      .StartsWith("sbf", BPFArch)
       .Case("m68k", m68k)
       .Case("mips", mips)
       .Case("mipsel", mipsel)
@@ -697,6 +707,8 @@ Triple::ArchType Triple::parseArch(StringRef ArchName) {
       return parseARMArch(ArchName);
     if (ArchName.starts_with("bpf"))
       return parseBPFArch(ArchName);
+    if (ArchName.starts_with("sbpf") || ArchName.starts_with("sbf"))
+      return parseBPFArch(ArchName);
   }
 
   return AT;
@@ -716,6 +728,16 @@ static Triple::OSType parseOS(StringRef OSName) {
 #define TRIPLE_OS_ALIAS(Enum, AliasName) .StartsWith(AliasName, Triple::Enum)
 #include "llvm/TargetParser/TripleName.def"
       .Default(Triple::UnknownOS);
+}
+
+// Parse the OS component of a triple whose architecture is known. The Solana
+// runtime reuses the vendor name "solana" as its OS name, so the OS slot is
+// only allowed to claim "solana" when the architecture is sBPF; otherwise the
+// name belongs to the vendor and must not be moved into the OS position.
+static Triple::OSType parseOS(StringRef OSName, Triple::ArchType Arch) {
+  if (OSName == "solana" && Arch != Triple::sbpf)
+    return Triple::UnknownOS;
+  return parseOS(OSName);
 }
 
 static Triple::EnvironmentType parseEnvironment(StringRef EnvironmentName) {
@@ -981,6 +1003,7 @@ static Triple::ObjectFormatType getDefaultFormat(const Triple &T) {
   case Triple::avr:
   case Triple::bpfeb:
   case Triple::bpfel:
+  case Triple::sbpf:
   case Triple::csky:
   case Triple::hexagon:
   case Triple::hsail64:
@@ -1068,7 +1091,7 @@ Triple::Triple(std::string &&Str) : Data(std::move(Str)) {
     if (Components.size() > 1) {
       Vendor = parseVendor(Components[1]);
       if (Components.size() > 2) {
-        OS = parseOS(Components[2]);
+        OS = parseOS(Components[2], Arch);
         if (Components.size() > 3) {
           Environment = parseEnvironment(Components[3]);
           ObjectFormat = parseFormat(Components[3]);
@@ -1221,7 +1244,7 @@ std::string Triple::normalize(StringRef Str, CanonicalForm Form) {
     Vendor = parseVendor(Components[1]);
   OSType OS = UnknownOS;
   if (Components.size() > 2) {
-    OS = parseOS(Components[2]);
+    OS = parseOS(Components[2], Arch);
     IsCygwin = Components[2].starts_with("cygwin") ||
                Components[2].starts_with("msys");
     IsMinGW32 = Components[2].starts_with("mingw");
@@ -1268,9 +1291,15 @@ std::string Triple::normalize(StringRef Str, CanonicalForm Form) {
         Valid = Vendor != UnknownVendor;
         break;
       case 2:
-        OS = parseOS(Comp);
+        OS = parseOS(Comp, Arch);
         IsCygwin = Comp.starts_with("cygwin") || Comp.starts_with("msys");
         IsMinGW32 = Comp.starts_with("mingw");
+        // The Solana runtime reuses the vendor name "solana" as its OS name.
+        // Only allow the OS slot to claim it when the architecture is sBPF;
+        // otherwise "solana" belongs to the vendor and must stay out of the OS
+        // position.
+        if (Comp == "solana" && Arch != Triple::sbpf)
+          OS = UnknownOS;
         Valid = OS != UnknownOS || IsCygwin || IsMinGW32;
         break;
       case 3:
@@ -1796,6 +1825,7 @@ unsigned Triple::getArchPointerBitWidth(llvm::Triple::ArchType Arch) {
   case llvm::Triple::amdil64:
   case llvm::Triple::bpfeb:
   case llvm::Triple::bpfel:
+  case llvm::Triple::sbpf:
   case llvm::Triple::hsail64:
   case llvm::Triple::loongarch64:
   case llvm::Triple::mips64:
@@ -1858,6 +1888,7 @@ Triple Triple::get32BitArchVariant() const {
   case Triple::avr:
   case Triple::bpfeb:
   case Triple::bpfel:
+  case Triple::sbpf:
   case Triple::msp430:
   case Triple::systemz:
   case Triple::ve:
@@ -1994,6 +2025,7 @@ Triple Triple::get64BitArchVariant() const {
   case Triple::amdil64:
   case Triple::bpfeb:
   case Triple::bpfel:
+  case Triple::sbpf:
   case Triple::hsail64:
   case Triple::loongarch64:
   case Triple::mips64:
@@ -2112,6 +2144,8 @@ Triple Triple::getBigEndianArchVariant() const {
   case Triple::renderscript32:
   case Triple::renderscript64:
   case Triple::shave:
+  // sBPF is little-endian only; there is no big-endian variant.
+  case Triple::sbpf:
   case Triple::spir64:
   case Triple::spir:
   case Triple::spirv:
@@ -2235,6 +2269,7 @@ bool Triple::isLittleEndian() const {
   case Triple::arm:
   case Triple::avr:
   case Triple::bpfel:
+  case Triple::sbpf:
   case Triple::csky:
   case Triple::dxil:
   case Triple::hexagon:

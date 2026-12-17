@@ -98,6 +98,7 @@ static Value *EmitTargetArchBuiltinExpr(CodeGenFunction *CGF,
     return CGF->EmitAArch64BuiltinExpr(BuiltinID, E, Arch);
   case llvm::Triple::bpfeb:
   case llvm::Triple::bpfel:
+  case llvm::Triple::sbpf:
     return CGF->EmitBPFBuiltinExpr(BuiltinID, E);
   case llvm::Triple::dxil:
     return CGF->EmitDirectXBuiltinExpr(BuiltinID, E);

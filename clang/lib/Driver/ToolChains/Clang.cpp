@@ -1695,6 +1695,7 @@ void Clang::RenderTargetOptions(const llvm::Triple &EffectiveTriple,
 
   case llvm::Triple::bpfel:
   case llvm::Triple::bpfeb:
+  case llvm::Triple::sbpf:
     Args.AddAllArgs(CmdArgs, options::OPT_fbpf_no_enum_reloc_EQ);
     break;
   }

@@ -829,6 +829,7 @@ getRelocationResolver(const ObjectFile &Obj) {
         return {supportsAArch64, resolveAArch64};
       case Triple::bpfel:
       case Triple::bpfeb:
+      case Triple::sbpf:
         return {supportsBPF, resolveBPF};
       case Triple::loongarch64:
         return {supportsLoongArch, resolveLoongArch};

@@ -91,6 +91,11 @@ static std::string computeBPFDataLayout(const Triple &TT) {
   return "e-m:e-p:64:64-i64:64-i128:128-n32:64-S128";
 }
 
+static std::string computeSBPFDataLayout() {
+  // Solana sBPF is little-endian only.
+  return "e-m:e-p:64:64-i64:64-i128:128-n32:64-S128";
+}
+
 static std::string computeCSKYDataLayout(const Triple &TT) {
   // CSKY is always 32-bit target with the CSKYv2 ABI as prefer now.
   // It's a 4-byte aligned stack with ELF mangling only.
@@ -492,6 +497,8 @@ std::string Triple::computeDataLayout(StringRef ABIName) const {
   case Triple::bpfel:
   case Triple::bpfeb:
     return computeBPFDataLayout(*this);
+  case Triple::sbpf:
+    return computeSBPFDataLayout();
   case Triple::csky:
     return computeCSKYDataLayout(*this);
   case Triple::dxil:

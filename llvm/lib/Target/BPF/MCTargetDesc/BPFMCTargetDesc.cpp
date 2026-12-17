@@ -113,7 +113,8 @@ static MCInstrAnalysis *createBPFInstrAnalysis(const MCInstrInfo *Info) {
 
 extern "C" LLVM_ABI LLVM_EXTERNAL_VISIBILITY void LLVMInitializeBPFTargetMC() {
   for (Target *T :
-       {&getTheBPFleTarget(), &getTheBPFbeTarget(), &getTheBPFTarget()}) {
+       {&getTheBPFleTarget(), &getTheBPFbeTarget(), &getTheBPFTarget(),
+        &getTheSBPFTarget()}) {
     // Register the MC asm info.
     RegisterMCAsmInfo<BPFMCAsmInfo> X(*T);
 
@@ -144,12 +145,17 @@ extern "C" LLVM_ABI LLVM_EXTERNAL_VISIBILITY void LLVMInitializeBPFTargetMC() {
                                         createBPFMCCodeEmitter);
   TargetRegistry::RegisterMCCodeEmitter(getTheBPFbeTarget(),
                                         createBPFbeMCCodeEmitter);
+  // sBPF is little-endian only.
+  TargetRegistry::RegisterMCCodeEmitter(getTheSBPFTarget(),
+                                        createBPFMCCodeEmitter);
 
   // Register the ASM Backend
   TargetRegistry::RegisterMCAsmBackend(getTheBPFleTarget(),
                                        createBPFAsmBackend);
   TargetRegistry::RegisterMCAsmBackend(getTheBPFbeTarget(),
                                        createBPFbeAsmBackend);
+  TargetRegistry::RegisterMCAsmBackend(getTheSBPFTarget(),
+                                       createBPFAsmBackend);
 
   if (sys::IsLittleEndianHost) {
     TargetRegistry::RegisterMCCodeEmitter(getTheBPFTarget(),

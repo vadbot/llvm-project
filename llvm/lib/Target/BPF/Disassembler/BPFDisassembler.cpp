@@ -94,6 +94,8 @@ LLVMInitializeBPFDisassembler() {
                                          createBPFDisassembler);
   TargetRegistry::RegisterMCDisassembler(getTheBPFbeTarget(),
                                          createBPFDisassembler);
+  TargetRegistry::RegisterMCDisassembler(getTheSBPFTarget(),
+                                         createBPFDisassembler);
 }
 
 static const unsigned GPRDecoderTable[] = {

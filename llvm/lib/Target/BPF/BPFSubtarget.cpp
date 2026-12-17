@@ -56,6 +56,14 @@ BPFSubtarget &BPFSubtarget::initializeSubtargetDependencies(StringRef CPU,
   initializeEnvironment();
   initSubtargetFeatures(CPU, FS);
   ParseSubtargetFeatures(CPU, /*TuneCPU*/ CPU, FS);
+
+  // The Solana sBPF VM permits unaligned memory access, so enable it by
+  // default for the sbpf architecture. Applied after ParseSubtargetFeatures
+  // so an explicit -mattr=-allows-misaligned-mem-access still wins.
+  if (getTargetTriple().getArch() == Triple::sbpf &&
+      StringRef(FS).find("-allows-misaligned-mem-access") == StringRef::npos)
+    AllowsMisalignedMemAccess = true;
+
   return *this;
 }
 

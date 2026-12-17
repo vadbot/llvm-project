@@ -16,6 +16,7 @@ class Target;
 Target &getTheBPFleTarget();
 Target &getTheBPFbeTarget();
 Target &getTheBPFTarget();
+Target &getTheSBPFTarget();
 
 } // namespace llvm
 
